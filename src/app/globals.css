@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+/* ───────── Paper and ink ─────────
+   Light ("paper") is the default because this is a reading tool. "Ink" is a warm charcoal, never blue-black.
+   `pen` is the red annotation colour. `marker` is a separate yellow highlighter used ONLY for citations,
+   so "this claim is sourced" always looks the same wherever it appears. */
+:root {
+  color-scheme: light;
+  --paper: oklch(0.975 0.012 85);
+  --paper-2: oklch(0.945 0.016 82);
+  --card: oklch(0.995 0.006 85);
+  --rule: oklch(0.9 0.015 80);
+  --rule-strong: oklch(0.78 0.02 75);
+  --ink: oklch(0.22 0.02 60);
+  --ink-2: oklch(0.42 0.02 65);
+  --ink-3: oklch(0.54 0.02 70);
+  --pen: oklch(0.55 0.19 33);
+  --pen-ink: oklch(0.99 0.01 85);
+  --pen-wash: oklch(0.55 0.19 33 / 0.1);
+  --marker: oklch(0.92 0.14 98);
+  --marker-ink: oklch(0.3 0.06 90);
+  --good: oklch(0.5 0.12 150);
+  --caution: oklch(0.58 0.14 70);
+  --alert: oklch(0.52 0.2 25);
+  --cool: oklch(0.5 0.1 240);
+  --focus: oklch(0.55 0.19 33 / 0.55);
+}
+
+:root[data-mode="ink"] {
+  color-scheme: dark;
+  --paper: oklch(0.17 0.012 60);
+  --paper-2: oklch(0.22 0.015 60);
+  --card: oklch(0.2 0.014 60);
+  --rule: oklch(0.3 0.016 60);
+  --rule-strong: oklch(0.42 0.018 60);
+  --ink: oklch(0.95 0.012 85);
+  --ink-2: oklch(0.73 0.016 80);
+  --ink-3: oklch(0.57 0.016 75);
+  --pen: oklch(0.72 0.17 38);
+  --pen-ink: oklch(0.18 0.02 40);
+  --pen-wash: oklch(0.72 0.17 38 / 0.14);
+  --marker: oklch(0.42 0.09 95);
+  --marker-ink: oklch(0.95 0.06 98);
+  --good: oklch(0.76 0.14 150);
+  --caution: oklch(0.82 0.14 80);
+  --alert: oklch(0.7 0.19 25);
+  --cool: oklch(0.78 0.1 235);
+  --focus: oklch(0.72 0.17 38 / 0.6);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-card: var(--card);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-pen: var(--pen);
+  --color-pen-ink: var(--pen-ink);
+  --color-pen-wash: var(--pen-wash);
+  --color-marker: var(--marker);
+  --color-marker-ink: var(--marker-ink);
+  --color-good: var(--good);
+  --color-caution: var(--caution);
+  --color-alert: var(--alert);
+  --color-cool: var(--cool);
+  --font-sans: var(--font-ui);
+  --font-serif: var(--font-reading);
+  --font-mono: var(--font-code);
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--rule);
+  }
+  /* Base layer, so a component can override it (a field that draws its own focus line, say). */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+}
+
+html {
+  background: var(--paper);
+}
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui), system-ui, sans-serif;
+  text-rendering: optimizeLegibility;
+}
+::selection {
+  background: var(--marker);
+  color: var(--marker-ink);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule-strong) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* A faint ruled-paper texture for large empty areas. Lines only, no gradients. */
+.ruled {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px);
+}
+
+/* Placeholder lines breathe instead of shimmering: it reads as a page being written, not a loading bar. */
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+.ghost {
+  background: var(--paper-2);
+  border-radius: 2px;
+  animation: breathe 1.8s ease-in-out infinite;
+}
+
+/* The streaming cursor: a pen nib that blinks while tokens arrive. */
+@keyframes nib {
+  50% {
+    opacity: 0;
+  }
+}
+.nib::after {
+  content: "";
+  display: inline-block;
+  width: 0.14em;
+  height: 1.05em;
+  margin-left: 0.12em;
+  vertical-align: -0.15em;
+  background: var(--pen);
+  animation: nib 1s steps(1) infinite;
+}
