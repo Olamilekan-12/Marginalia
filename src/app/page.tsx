@@ -3,6 +3,7 @@ import { AnswerSpecimen } from "@/components/landing/answer-specimen";
 import { Logo } from "@/components/brand/logo";
 import { ModeSwitch } from "@/components/mode-switch";
 import { buttonClass } from "@/components/ui/button";
+import { currentReader } from "@/lib/db/server";
 
 const steps = [
   { n: "1", title: "Put your reading in", body: "Upload PDFs, notes and text files. They are split into passages you can search and cite." },
@@ -10,15 +11,24 @@ const steps = [
   { n: "3", title: "Check the receipts", body: "Every claim carries a number. Open it and the exact passage is highlighted in the original." },
 ];
 
-export default function Home() {
+export default async function Home() {
+  // Who is looking decides where the buttons lead: back to work, or in through the door.
+  const reader = await currentReader();
+  const link = "text-ink-2 underline decoration-rule-strong underline-offset-[5px] hover:text-ink hover:decoration-pen";
   return (
     <div className="mx-auto flex min-h-dvh max-w-6xl flex-col px-5 sm:px-8">
       <header className="flex items-center justify-between py-6">
         <Logo />
         <nav aria-label="Primary" className="flex items-center gap-6 text-[13px]">
-          <Link href="/design" className="hidden text-ink-2 underline decoration-rule-strong underline-offset-[5px] hover:text-ink hover:decoration-pen sm:inline">
-            Design system
-          </Link>
+          {reader ? (
+            <Link href="/library" className={link}>
+              Library
+            </Link>
+          ) : (
+            <Link href="/sign-in" className={link}>
+              Sign in
+            </Link>
+          )}
           <ModeSwitch />
         </nav>
       </header>
@@ -39,11 +49,17 @@ export default function Home() {
             Marginalia answers from the papers you upload and points to the exact passage behind every claim, so you can check it instead of trusting it.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
-            <Link href="/design" className={buttonClass("ink", "lg")}>
-              Open the workspace
-            </Link>
-            <Link href="/design" className={buttonClass("plain")}>
-              See how citations look
+            {reader ? (
+              <Link href="/desk" className={buttonClass("ink", "lg")}>
+                Open your desk
+              </Link>
+            ) : (
+              <Link href="/sign-up" className={buttonClass("ink", "lg")}>
+                Create an account
+              </Link>
+            )}
+            <Link href="#how" className={buttonClass("plain")}>
+              See how it works
             </Link>
           </div>
         </section>
@@ -70,7 +86,12 @@ export default function Home() {
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-rule py-6 text-[13px] text-ink-3">
         <span>A portfolio project.</span>
-        <span className="font-mono text-[11px]">Runs on a built-in model, so no API key is needed.</span>
+        <span className="flex items-center gap-5">
+          <Link href="/design" className="hover:text-ink">
+            Design system
+          </Link>
+          <span className="font-mono text-[11px]">Runs on a built-in model, so no API key is needed.</span>
+        </span>
       </footer>
     </div>
   );

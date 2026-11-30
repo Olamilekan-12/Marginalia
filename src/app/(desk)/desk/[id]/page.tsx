@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { ThreadView } from "@/components/thread/thread-view";
+import { ThreadShell } from "@/components/thread/thread-shell";
 import { serverDb } from "@/lib/db/server";
 import { loadThread } from "@/lib/desk/queries";
 
@@ -21,5 +21,5 @@ export default async function ConversationPage({ params }: Props) {
   const thread = await loadThread(await serverDb(), id);
   // Not found covers both "never existed" and "belongs to someone else": the page cannot tell them apart, by design.
   if (!thread) notFound();
-  return <ThreadView thread={thread} />;
+  return <ThreadShell thread={thread} />;
 }

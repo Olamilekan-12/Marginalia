@@ -12,7 +12,7 @@ export default async function DeskLayout({ children }: { children: React.ReactNo
     <Providers>
       <div className="mx-auto min-h-dvh max-w-6xl px-4 sm:px-8">
         <a href="#reading" className="sr-only rounded-[3px] bg-ink px-3 py-2 text-sm text-paper focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50">
-          Skip to the conversation
+          Skip to the content
         </a>
         <Masthead email={reader.email} />
         <main id="reading" tabIndex={-1} className="py-8 outline-none sm:py-10">

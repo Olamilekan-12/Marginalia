@@ -90,6 +90,7 @@ export type Database = {
           mime: string
           owner_id: string
           page_count: number | null
+          processing_since: string | null
           status: string
           storage_path: string
           title: string
@@ -103,6 +104,7 @@ export type Database = {
           mime: string
           owner_id?: string
           page_count?: number | null
+          processing_since?: string | null
           status?: string
           storage_path: string
           title: string
@@ -116,6 +118,7 @@ export type Database = {
           mime?: string
           owner_id?: string
           page_count?: number | null
+          processing_since?: string | null
           status?: string
           storage_path?: string
           title?: string

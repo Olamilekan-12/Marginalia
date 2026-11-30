@@ -42,6 +42,7 @@ export async function guard(request: NextRequest) {
     return redirect;
   };
 
+  if (!signedIn && pathname.startsWith("/api/")) return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
   if (!signedIn && !isOpen(pathname)) return send("/sign-in", { back: pathname });
   if (signedIn && GUEST_ONLY.includes(pathname)) return send("/desk");
   return response;

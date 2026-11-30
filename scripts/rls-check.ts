@@ -120,6 +120,10 @@ async function main() {
     check("A cannot register a document as already 'ready'", code(selfReady.error) === RLS_OR_GRANT, JSON.stringify(selfReady.error));
     const selfPromote = await a.from("documents").update({ status: "ready" } as never).eq("id", docId).select("id");
     check("A cannot change a document's status", code(selfPromote.error) === RLS_OR_GRANT, JSON.stringify(selfPromote.error));
+    const selfLock = await a.from("documents").update({ processing_since: new Date().toISOString() } as never).eq("id", docId).select("id");
+    check("A cannot forge the ingest lock on a document", code(selfLock.error) === RLS_OR_GRANT, JSON.stringify(selfLock.error));
+    const lockOnInsert = await a.from("documents").insert({ title: "Locked", filename: "l.txt", mime: "text/plain", bytes: 5, storage_path: `${aId}/${randomUUID()}/l.txt`, processing_since: new Date().toISOString() } as never);
+    check("A cannot set the ingest lock when registering a document", code(lockOnInsert.error) === RLS_OR_GRANT, JSON.stringify(lockOnInsert.error));
     const retitle = await a.from("documents").update({ title: "Better title" }).eq("id", docId).select("title").single();
     check("A can rename a document", retitle.data?.title === "Better title", JSON.stringify(retitle.error));
     const intoB = await a.from("documents").insert({ title: "x", filename: "x.txt", mime: "text/plain", bytes: 5, storage_path: `${bId}/${randomUUID()}/x.txt` } as never);

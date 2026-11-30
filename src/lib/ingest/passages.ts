@@ -73,15 +73,19 @@ export function splitIntoPassages(text: string, { target = 900, hardMax = 3500 }
 }
 
 /** The sentence in `body` that contains `needle` (case-insensitive), for quoting evidence verbatim. */
+/**
+ * Sentences of a passage, in order. Paragraph breaks are boundaries too: a heading line like
+ * "Results: safety" has no full stop, and without this it would be glued onto the sentence below it.
+ */
+export function splitSentences(body: string): string[] {
+  return body
+    .split(/\n{2,}/)
+    .flatMap((paragraph) => paragraph.split(SENTENCE))
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
 export function sentenceContaining(body: string, needle: string): string | null {
   const n = needle.toLowerCase();
-  // Paragraph breaks are boundaries too: a heading line like "Results: safety" has no full stop, and
-  // without this it would be glued onto the front of the sentence below it.
-  return (
-    body
-      .split(/\n{2,}/)
-      .flatMap((paragraph) => paragraph.split(SENTENCE))
-      .map((s) => s.trim())
-      .find((s) => s.toLowerCase().includes(n)) ?? null
-  );
+  return splitSentences(body).find((s) => s.toLowerCase().includes(n)) ?? null;
 }

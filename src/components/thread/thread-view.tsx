@@ -4,11 +4,24 @@ import { NotebookArt } from "@/components/index/notebook-art";
 import type { Thread } from "@/lib/desk/queries";
 import { AnswerBody } from "./answer-body";
 import { MarginNotes } from "./margin-notes";
+import { MessageActions } from "./message-actions";
+
+type Props = {
+  thread: Thread;
+  /** A question whose old answer is being replaced, so the stale one steps aside. */
+  replacing?: string;
+  /** An answer the live turn is showing right now, so its half-written saved copy stays out of view. */
+  hide?: string;
+  /** Nothing else may be asked while an answer is being written. */
+  busy: boolean;
+  onRetry: (questionId: string) => void;
+};
 
 /** One conversation: each question as a heading, each answer in reading type with its sources in the margin. */
-export function ThreadView({ thread }: { thread: Thread }) {
+export function ThreadView({ thread, replacing, hide, busy, onRetry }: Props) {
   const questions = thread.messages.filter((m) => m.role === "user").length;
   const cited = thread.messages.reduce((n, m) => n + m.sources.length, 0);
+  const visible = thread.messages.filter((m, i, all) => m.id !== hide && !(m.role === "assistant" && replacing && (m.reply_to === replacing || (m.reply_to === null && all[i - 1]?.id === replacing))));
 
   return (
     <article aria-labelledby="thread-title">
@@ -34,18 +47,36 @@ export function ThreadView({ thread }: { thread: Thread }) {
         </div>
       ) : (
         <div className="grid gap-9">
-          {thread.messages.map((m) =>
-            m.role === "user" ? (
-              <h3 key={m.id} className="border-l-2 border-pen pl-4 font-serif text-[1.4rem] leading-snug">
-                {m.content}
-              </h3>
-            ) : (
+          {visible.map((m, i) => {
+            if (m.role === "user") {
+              const next = visible[i + 1];
+              const unanswered = (!next || next.role === "user") && replacing !== m.id;
+              return (
+                <div key={m.id} className="grid gap-4">
+                  <h3 className="border-l-2 border-pen pl-4 font-serif text-[1.4rem] leading-snug">{m.content}</h3>
+                  {unanswered && (
+                    <MessageActions note="No answer was written for this question." disabled={busy} onRetry={() => onRetry(m.id)} retryLabel="Ask again" />
+                  )}
+                </div>
+              );
+            }
+            const question = visible[i - 1];
+            return (
               <div key={m.id} className="grid grid-cols-[minmax(0,1fr)] gap-x-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
-                <AnswerBody content={m.content} streaming={m.status === "streaming"} />
+                <div className="min-w-0">
+                  <AnswerBody content={m.content} streaming={m.status === "streaming"} />
+                  <MessageActions
+                    text={m.content}
+                    note={m.status === "stopped" ? "You stopped this answer." : m.status === "failed" ? "This answer could not be finished." : m.status === "streaming" ? "Still being written." : undefined}
+                    disabled={busy || m.status === "streaming"}
+                    onRetry={question?.role === "user" ? () => onRetry(question.id) : undefined}
+                    retryLabel={m.status === "complete" ? "Write it again" : "Try again"}
+                  />
+                </div>
                 <MarginNotes sources={m.sources} />
               </div>
-            ),
-          )}
+            );
+          })}
         </div>
       )}
     </article>

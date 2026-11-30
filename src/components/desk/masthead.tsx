@@ -28,6 +28,16 @@ export function Masthead({ email }: { email: string }) {
         </nav>
         <ReaderMenu email={email} />
       </div>
+      <nav aria-label="Sections" className="flex gap-6 pb-2 sm:hidden">
+        {SECTIONS.map((s) => {
+          const active = pathname === s.match || pathname.startsWith(`${s.match}/`);
+          return (
+            <Link key={s.href} href={s.href} aria-current={active ? "page" : undefined} className={cx("border-b-2 pb-1 text-[15px]", active ? "border-pen text-ink" : "border-transparent text-ink-2")}>
+              {s.label}
+            </Link>
+          );
+        })}
+      </nav>
       <div aria-hidden className="h-[3px] border-y border-ink/80" />
     </header>
   );
