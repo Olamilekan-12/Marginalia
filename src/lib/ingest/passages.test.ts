@@ -84,6 +84,10 @@ describe("sentenceContaining", () => {
     expect(sentenceContaining(body, "benefit")).toBe("No additional benefit was observed above 40 mg daily.");
     expect(body).toContain(sentenceContaining(body, "benefit")!);
   });
+  it("does not glue a heading line onto the sentence beneath it", () => {
+    const withHeading = "Results: safety\n\nAdverse events were reported by 58 percent of participants at 60 mg.";
+    expect(sentenceContaining(withHeading, "58 percent")).toBe("Adverse events were reported by 58 percent of participants at 60 mg.");
+  });
   it("is case-insensitive and returns null when absent", () => {
     expect(sentenceContaining(body, "ADVERSE")).toBe("Adverse events rose at 60 mg.");
     expect(sentenceContaining(body, "placebo")).toBeNull();
