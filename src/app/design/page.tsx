@@ -20,8 +20,8 @@ function Section({ title, note, children }: { title: string; note?: string; chil
   return (
     <section className="grid gap-6 border-t border-rule py-10 md:grid-cols-[13rem_1fr] md:gap-10">
       <div>
-        <h2 className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-2">{title}</h2>
-        {note && <p className="mt-2 max-w-[13rem] text-[13px] leading-snug text-ink-3">{note}</p>}
+        <h2 className="font-serif text-xl tracking-[-0.01em]">{title}</h2>
+        {note && <p className="mt-1.5 max-w-[13rem] text-[13px] leading-snug text-ink-3">{note}</p>}
       </div>
       <div className="min-w-0">{children}</div>
     </section>

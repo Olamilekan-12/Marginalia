@@ -11,7 +11,7 @@ export function AnswerSpecimen() {
       <div aria-hidden className="absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-[4px] border border-rule bg-card" />
       <div className="relative rounded-[4px] border border-rule-strong bg-card">
         <div className="border-b border-rule px-5 py-4">
-          <p className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-3">You asked</p>
+          <p className="text-[12.5px] italic text-ink-3">You asked</p>
           <p className="mt-1 font-serif text-[19px] leading-snug">Did the larger trial change the dosing guidance?</p>
         </div>
 

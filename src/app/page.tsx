@@ -26,10 +26,6 @@ export default function Home() {
 
       <main className="grid flex-1 items-center gap-14 py-14 lg:grid-cols-[1.05fr_1fr] lg:gap-20 lg:py-20">
         <section>
-          <p className="mb-6 flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-2">
-            <span aria-hidden className="h-px w-8 bg-pen" />
-            A research workspace
-          </p>
           <h1 className="font-serif text-[2.75rem] font-normal leading-[1.04] tracking-[-0.02em] sm:text-[4.25rem]">
             Ask your documents. Keep the{" "}
             <span className="relative inline-block italic">
@@ -56,7 +52,7 @@ export default function Home() {
       </main>
 
       <section aria-labelledby="how" className="border-t border-rule py-12">
-        <h2 id="how" className="mb-8 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-2">
+        <h2 id="how" className="mb-8 font-serif text-[1.75rem] tracking-[-0.01em]">
           How it works
         </h2>
         <ol className="divide-y divide-rule border-y border-rule">

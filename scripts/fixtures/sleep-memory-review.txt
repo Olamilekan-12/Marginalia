@@ -1,0 +1,23 @@
+Sleep and Memory Consolidation: A Review
+
+Introduction
+
+Memories are not fixed at the moment they form. A large body of work suggests that newly encoded information is stabilised and reorganised over the hours and days that follow, and that sleep plays an active part in that process. This review summarises the evidence for how different sleep stages contribute to different kinds of memory.
+
+We distinguish declarative memory, such as facts and events, from procedural memory, such as motor skills. The review is a fictional synthesis written for the Marginalia demonstration and does not report real studies.Slow-wave sleep and declarative memory
+
+Slow-wave sleep is the deepest stage of non-REM sleep, and it is the stage most consistently linked to the consolidation of declarative memory. Studies that compare an early night, rich in slow-wave sleep, with a late night, rich in REM sleep, usually find better retention of word pairs after the early night.
+
+One proposed mechanism is that the hippocampus replays recent experience during slow waves, gradually transferring the memory to the neocortex. Experiments that boost slow oscillations with gentle stimulation report improved recall the next morning, which supports a causal role rather than a mere correlation.REM sleep and procedural memory
+
+REM sleep has been linked to the consolidation of procedural and emotional memory. Participants who learn a motor sequence and then sleep show larger gains in speed than participants who stay awake for the same interval, and the size of the gain correlates with time spent in REM.
+
+The evidence here is less consistent than for slow-wave sleep. Several studies find that gains depend on the complexity of the task, and a number of replication attempts report smaller effects than the originals. The authors treat the link between REM and procedural learning as plausible but not settled.Spindle coupling
+
+Sleep spindles are brief bursts of activity during non-REM sleep. Recent work shows that spindles that occur just after the peak of a slow oscillation predict how much of a memory is retained, and that this coupling weakens with age.
+
+The strength of spindle and slow-wave coupling explained more variance in next-day memory than total sleep time did. This suggests that the quality of the interaction between rhythms may matter more than the amount of sleep, although most of these studies are correlational and use small samples.Limitations and open questions
+
+Most laboratory studies test memory over a single night with simple materials such as word lists. It is not clear how well the findings extend to complex, real-world learning, or to people who sleep poorly for long periods.
+
+Open questions include whether napping provides the same benefit as nocturnal sleep, whether stimulation methods are safe and effective outside the laboratory, and how individual differences in sleep architecture affect consolidation. Larger preregistered studies are needed before firm recommendations can be made.

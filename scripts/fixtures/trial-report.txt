@@ -1,0 +1,23 @@
+A Phase III Trial of Veldrin Dosing in Chronic Migraine
+
+Summary
+
+This report presents the results of a randomised, double-blind, placebo-controlled phase III trial of Veldrin in adults with chronic migraine. The trial asked whether doses above 40 mg daily offer additional benefit over the dose established in the earlier phase II programme. Four hundred and twelve participants were enrolled across six sites and followed for twenty-four weeks.
+
+The principal finding is that no additional benefit was observed above 40 mg daily, while adverse events increased at the higher dose. The authors recommend that the current dosing ceiling remain in place until longer follow-up data are available. This is a fictional document created for the Marginalia demonstration.Methods
+
+Participants were adults aged 18 to 65 with at least fifteen headache days per month for three months or longer. People who overused acute medication, or who had started another preventive treatment within eight weeks, were excluded. Participants were randomised in blocks of six to placebo, 20 mg, 40 mg or 60 mg of Veldrin taken once daily.
+
+The primary outcome was the change from baseline in monthly migraine days, averaged over weeks thirteen to twenty-four. Secondary outcomes included the proportion of participants with a fifty percent reduction, days of acute medication use, and a validated disability score. Analysis followed the intention-to-treat principle, and missing data were handled with multiple imputation.Results: efficacy
+
+Compared with placebo, the 20 mg and 40 mg doses both reduced monthly migraine days, by 2.1 and 3.4 days respectively. The reduction at 40 mg was statistically significant against placebo and against 20 mg. The 60 mg group showed a reduction of 3.5 days, which did not differ meaningfully from the 40 mg group.
+
+No additional benefit was observed above 40 mg daily on the primary outcome or on any secondary outcome. The proportion of participants with a fifty percent reduction was 41 percent at 40 mg and 42 percent at 60 mg. Disability scores improved to a similar degree in both groups, and acute medication use fell by about the same number of days.Results: safety
+
+Adverse events were reported by 58 percent of participants at 60 mg, compared with 44 percent at 40 mg and 38 percent on placebo. The most common events were fatigue, dizziness and nausea, and most were mild or moderate. Fatigue was roughly twice as frequent at 60 mg as at 40 mg.
+
+Eleven participants stopped treatment because of adverse events, and eight of them were in the 60 mg group. There were no deaths. Two serious adverse events were reported, both in the 60 mg group, and both resolved after the dose was stopped. Liver enzyme elevations above three times the upper limit of normal occurred in four participants at 60 mg and in none at 40 mg or below.Discussion and recommendation
+
+Taken together, the efficacy data show a clear benefit from 20 mg to 40 mg and a plateau beyond it. Because the higher dose added more adverse events without adding benefit, the balance of harms and benefits does not favour exceeding 40 mg daily.
+
+The authors recommend that the current dosing ceiling remain in place until longer follow-up reports. Limitations include a follow-up of only twenty-four weeks, a population drawn from specialist centres, and too few participants over sixty to draw firm conclusions about older adults. A planned extension study will report safety data at fifty-two weeks.
