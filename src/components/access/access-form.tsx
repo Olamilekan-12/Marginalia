@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { enterDemo, signIn, signUp } from "@/app/(access)/actions";
 import type { AccessState } from "@/lib/auth/credentials";
 import { TextField } from "@/components/ui/field";
@@ -14,6 +14,12 @@ export function AccessForm({ mode, back }: { mode: "sign-in" | "sign-up"; back?:
   const [state, submit] = useActionState(mode === "sign-in" ? signIn : signUp, start);
   const [demo, openDemo] = useActionState(enterDemo, start);
   const registering = mode === "sign-up";
+  // On the sign-in form, a build that carries a demo reader opens with them filled in. Nothing is signed in until the button is pressed.
+  const demoEmail = registering ? undefined : process.env.NEXT_PUBLIC_DEMO_EMAIL;
+  const demoPassword = registering ? undefined : process.env.NEXT_PUBLIC_DEMO_PASSWORD;
+  const filled = Boolean(demoEmail && demoPassword);
+  const [email, setEmail] = useState(demoEmail && demoPassword ? demoEmail : "");
+  const [password, setPassword] = useState(demoEmail && demoPassword ? demoPassword : "");
 
   if (state.sentTo) {
     return (
@@ -30,10 +36,17 @@ export function AccessForm({ mode, back }: { mode: "sign-in" | "sign-up"; back?:
     <div className="grid gap-8">
       <form action={submit} noValidate className="grid gap-6">
         {back && <input type="hidden" name="back" value={back} />}
-        <TextField label="Email" name="email" type="email" autoComplete="email" inputMode="email" placeholder="you@example.com" defaultValue={state.email} error={state.problems?.email} required />
+        {filled && email === demoEmail && password === demoPassword && (
+          <p className="border-l-2 border-pen pl-3 text-[14px] leading-relaxed text-ink-2">
+            <span className="text-ink">The demo reader is filled in.</span> Press the button to open a notebook with five papers and six conversations, or type your own details instead.
+          </p>
+        )}
+        <TextField label="Email" name="email" type="email" autoComplete="email" inputMode="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} error={state.problems?.email} required />
         <SecretField
           label="Password"
           name="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
           autoComplete={registering ? "new-password" : "current-password"}
           hint={registering ? "Ten characters or more, with at least one number." : undefined}
           error={state.problems?.password}
@@ -59,7 +72,7 @@ export function AccessForm({ mode, back }: { mode: "sign-in" | "sign-up"; back?:
         <PendingButton tone="outline" size="lg" className="w-full">
           Look around the demo notebook
         </PendingButton>
-        <p className="text-[13px] text-ink-3">Pre-filled with three papers and a few conversations. No signup.</p>
+        <p className="text-[13px] text-ink-3">Pre-filled with five papers and six conversations. No signup.</p>
         {demo.notice && (
           <p role="alert" className="text-[13px] text-alert">
             {demo.notice}

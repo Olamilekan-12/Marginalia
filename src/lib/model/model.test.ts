@@ -20,6 +20,9 @@ describe("keywords", () => {
     expect(keywords("Did the phase III trial change the dosing guidance for Veldrin?")).toEqual(["phase", "iii", "trial", "change", "dosing", "guidance", "veldrin"]);
     expect(keywords("What about the trial, the TRIAL, and trials?")).toEqual(["trial", "trials"]);
   });
+  it("treats question-frame verbs like find and show as filler, not topics", () => {
+    expect(keywords("What did the trial find about doses of Veldrin?")).toEqual(["trial", "doses", "veldrin"]);
+  });
   it("keeps numbers and hyphenated words, and survives an empty question", () => {
     // "above" is a stop word on purpose, so "above 40 mg" searches on the number that matters.
     expect(keywords("effect above 40 mg of slow-wave sleep")).toEqual(["effect", "40", "slow-wave", "sleep"]);
@@ -64,6 +67,7 @@ describe("lowerFirst", () => {
     expect(lowerFirst("No additional benefit was seen.")).toBe("no additional benefit was seen.");
     expect(lowerFirst("Veldrin reduced migraine days.")).toBe("Veldrin reduced migraine days.");
     expect(lowerFirst("REM sleep matters.")).toBe("REM sleep matters.");
+    expect(lowerFirst("Compared with placebo, both doses helped.")).toBe("compared with placebo, both doses helped.");
     expect(lowerFirst("40 mg was the ceiling.")).toBe("40 mg was the ceiling.");
   });
 });

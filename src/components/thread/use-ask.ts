@@ -14,18 +14,18 @@ export function useAsk(conversationId: string) {
   const [live, dispatch] = useReducer(liveReducer, idleLive);
   const inflight = useRef<AbortController | null>(null);
 
-  async function ask(question: string, retryOf?: string): Promise<AskResult> {
+  async function ask(question: string, options: { retryOf?: string; compare?: boolean } = {}): Promise<AskResult> {
+    const { retryOf, compare } = options;
     if (inflight.current) return "busy";
     const control = new AbortController();
     inflight.current = control;
-    dispatch({ type: "begin", question, retryOf });
+    dispatch({ type: "begin", question, retryOf, compare });
     let accepted = false;
-    let ended = false;
     try {
       const res = await fetch("/api/ask", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ conversationId, question, retryOf }),
+        body: JSON.stringify({ conversationId, question, retryOf, compare }),
         signal: control.signal,
       });
       if (!res.ok || !res.body) {
@@ -39,11 +39,11 @@ export function useAsk(conversationId: string) {
         if (done) break;
         for (const event of decode(value)) {
           if (event.type === "accepted") accepted = true;
-          if (event.type === "done" || event.type === "error") ended = true;
           dispatch(event);
         }
       }
-      if (!ended) dispatch({ type: "error", message: "The connection dropped before the answer was finished." });
+      // If the stream ended without finishing every answer, say so rather than leave them looking busy.
+      dispatch({ type: "closed" });
     } catch {
       if (control.signal.aborted) dispatch({ type: "stopped" });
       else dispatch({ type: "error", message: "The connection dropped before the answer was finished." });

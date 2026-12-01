@@ -3,10 +3,10 @@ import { Tag } from "@/components/ui/tag";
 import type { Source } from "@/lib/desk/queries";
 
 /** The marginal column: for each marker in the answer, where it came from and the exact words, highlighted. */
-export function MarginNotes({ sources }: { sources: Source[] }) {
+export function MarginNotes({ sources, inline = false }: { sources: Source[]; inline?: boolean }) {
   if (!sources.length) return null;
   return (
-    <aside aria-label="Sources for this answer" className="mt-6 border-t border-rule pt-4 lg:mt-1 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
+    <aside aria-label="Sources for this answer" className={inline ? "mt-6 border-t border-rule pt-4" : "mt-6 border-t border-rule pt-4 lg:mt-1 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0"}>
       <ol className="grid gap-5">
         {sources.map((s) => (
           <li key={s.n} className="text-[13px] leading-snug">

@@ -1,7 +1,7 @@
 import { splitSentences } from "@/lib/ingest/passages";
 
 const STOP = new Set(
-  "a about above after again against all also am an and any are aren't as at be because been before being below between both but by can could did didn't do does doesn't doing don't down during each few for from further had has have having he her here hers him his how i if in into is isn't it its itself just me more most my no nor not now of off on once only or other our out over own same she should so some such than that the their theirs them then there these they this those through to too under until up very was we were what when where which while who whom why will with would you your yours tell show give explain describe say said says mean means made make makes get got goes go".split(" "),
+  "a about above after again against all also am an and any are aren't as at be because been before being below between both but by can could did didn't do does doesn't doing don't down during each few for from further had has have having he her here hers him his how i if in into is isn't it its itself just me more most my no nor not now of off on once only or other our out over own same she should so some such than that the their theirs them then there these they this those through to too under until up very was we were what when where which while who whom why will with would you your yours tell show give explain describe say said says mean means made make makes get got goes go find found".split(" "),
 );
 
 /** The words in a question that carry meaning: lowercase, no filler, no duplicates, order kept. */
@@ -51,7 +51,7 @@ export function relevance(sentence: string, terms: string[]): number {
   return hits + numeric;
 }
 
-const COMMON_STARTERS = new Set("the a an no most several many some in on at for with without although because while when if as after before during this that these those it they we one two three each both either neither there here however therefore thus overall taken together".split(" "));
+const COMMON_STARTERS = new Set("the a an no most several many some in on at for with without although because while when if as after before during this that these those it they we one two three each both either neither there here however therefore thus overall taken together compared among despite given based following across between per using".split(" "));
 
 /** Lowercase the first word only when it is an ordinary sentence opener, so "Veldrin" and "REM" keep their capitals. */
 export function lowerFirst(sentence: string): string {

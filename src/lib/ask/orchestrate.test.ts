@@ -15,7 +15,7 @@ const searchable = (query: string): Hit[] => {
   return passages.map((p, i) => ({ passage_id: `p${i}`, document_id: "d1", document_title: "Veldrin phase III trial report", page: p.page, body: p.body, rank: relevance(p.body, terms) })).filter((h) => h.rank > 0);
 };
 
-type Row = { id: string; conversation_id: string; role: "user" | "assistant"; content: string; status: string; reply_to: string | null; created_at: string };
+type Row = { id: string; conversation_id: string; role: "user" | "assistant"; content: string; status: string; reply_to: string | null; created_at: string; variant?: string | null; kept?: boolean };
 
 /** An in-memory stand-in for the database, with spies on the calls the tests care about. */
 function world(opts: { title?: string; conversation?: boolean; prompts?: number; documents?: number; rows?: Row[] } = {}) {
@@ -37,11 +37,12 @@ function world(opts: { title?: string; conversation?: boolean; prompts?: number;
     },
     getUserMessage: async (id, cid) => rows.find((r) => r.id === id && r.conversation_id === cid && r.role === "user") ?? null,
     deleteReplies: async (uid) => void rows.splice(0, rows.length, ...rows.filter((r) => r.reply_to !== uid)),
-    insertAssistant: async (cid, replyTo) => {
+    insertAssistant: async (cid, replyTo, meta) => {
       const id = `a${++seq}`;
-      rows.push({ id, conversation_id: cid, role: "assistant", content: "", status: "streaming", reply_to: replyTo, created_at: new Date(1_000_000).toISOString() });
+      rows.push({ id, conversation_id: cid, role: "assistant", content: "", status: "streaming", reply_to: replyTo, created_at: new Date(1_000_000).toISOString(), variant: meta.variant, kept: meta.kept });
       return { id };
     },
+    deleteMessage: async (id) => void rows.splice(0, rows.length, ...rows.filter((r) => r.id !== id)),
     updateAssistant: async (id, patch) => {
       updates.push({ id, patch });
       const r = rows.find((x) => x.id === id);
@@ -306,5 +307,114 @@ describe("runAsk: model events", () => {
     const w = world();
     await ask(w, { conversationId: "c1", question: Q }, { model: odd });
     expect(w.citations).toEqual([]);
+  });
+});
+
+describe("runAsk: comparing two answers", () => {
+  const assistants = (w: ReturnType<typeof world>) => w.rows.filter((r) => r.role === "assistant");
+
+  it("writes a brief and a detailed answer to one question, both held back until the reader chooses", async () => {
+    const w = world();
+    const events = await ask(w, { conversationId: "c1", question: Q, compare: true });
+    const [brief, detailed] = assistants(w);
+    expect(assistants(w)).toHaveLength(2);
+    expect(brief).toMatchObject({ variant: "concise", kept: false, status: "complete" });
+    expect(detailed).toMatchObject({ variant: "thorough", kept: false, status: "complete" });
+    expect(brief.reply_to).toBe(detailed.reply_to);
+    expect(detailed.content).toContain("\n- ");
+    expect(brief.content).not.toContain("\n- ");
+    expect(brief.content.length).toBeLessThan(detailed.content.length);
+    expect(events.find((e) => e.type === "writing")).toEqual({ type: "writing", assistantMessageIds: [brief.id, detailed.id] });
+    expect(events.filter((e) => e.type === "done")).toEqual([
+      { type: "done", status: "complete", lane: 0 },
+      { type: "done", status: "complete", lane: 1 },
+    ]);
+  });
+
+  it("cites each answer against its own message", async () => {
+    const w = world();
+    await ask(w, { conversationId: "c1", question: Q, compare: true });
+    const [brief, detailed] = assistants(w);
+    const ids = new Set(w.citations.map((c) => c.message_id));
+    expect(ids).toEqual(new Set([brief.id, detailed.id]));
+    expect(w.citations.filter((c) => c.message_id === brief.id).length).toBeLessThan(w.citations.filter((c) => c.message_id === detailed.id).length);
+  });
+
+  it("really writes both at once: the two lanes' words arrive interleaved", async () => {
+    const w = world();
+    const slow: ModelFn = async function* (c, signal) {
+      for await (const e of streamComposition(c, { pace: noPace, thinkMs: 0, signal })) {
+        await new Promise((r) => setTimeout(r, 1));
+        yield e;
+      }
+    };
+    const events = await ask(w, { conversationId: "c1", question: Q, compare: true }, { model: slow });
+    const lanes = events.filter((e) => e.type === "delta").map((e) => (e as { lane: number }).lane);
+    const firstOfLane1 = lanes.indexOf(1);
+    const lastOfLane0 = lanes.lastIndexOf(0);
+    expect(firstOfLane1).toBeGreaterThanOrEqual(0);
+    expect(firstOfLane1).toBeLessThan(lastOfLane0);
+  });
+
+  it("an ordinary question leaves no variant behind and keeps the answer at once", async () => {
+    const w = world();
+    const events = await ask(w, { conversationId: "c1", question: Q });
+    expect(assistants(w)).toHaveLength(1);
+    expect(assistants(w)[0]).toMatchObject({ variant: null, kept: true });
+    expect(events.every((e) => !("lane" in e))).toBe(true);
+  });
+
+  it("does not compare when nothing was found: one honest refusal, kept", async () => {
+    const w = world();
+    const events = await ask(w, { conversationId: "c1", question: "What is the capital of Mongolia?", compare: true });
+    expect(assistants(w)).toHaveLength(1);
+    expect(assistants(w)[0]).toMatchObject({ variant: null, kept: true });
+    expect(events.find((e) => e.type === "writing")).toMatchObject({ assistantMessageIds: [assistants(w)[0].id] });
+    expect(events.every((e) => !("lane" in e))).toBe(true);
+  });
+
+  it("when one answer fails the other still finishes, and the failed one keeps what it wrote", async () => {
+    const w = world();
+    const flaky: ModelFn = (c, signal) =>
+      c.text.includes("\n- ")
+        ? streamComposition(c, { pace: noPace, thinkMs: 0, signal })
+        : (async function* () {
+            yield { type: "text", text: "Half an ans" } as ModelEvent;
+            throw new Error("model fell over");
+          })();
+    const events = await ask(w, { conversationId: "c1", question: Q, compare: true }, { model: flaky });
+    const [brief, detailed] = assistants(w);
+    expect(brief).toMatchObject({ status: "failed", content: "Half an ans" });
+    expect(detailed.status).toBe("complete");
+    expect(events.filter((e) => e.type === "error")).toEqual([{ type: "error", message: expect.not.stringMatching(/fell over/), lane: 0 }]);
+    expect(events.filter((e) => e.type === "done")).toEqual([{ type: "done", status: "complete", lane: 1 }]);
+  });
+
+  it("stopping keeps each answer's partial text as stopped, and drops a lane that never wrote", async () => {
+    const w = world();
+    const control = new AbortController();
+    const model: ModelFn = (c, signal) =>
+      c.text.includes("\n- ")
+        ? (async function* () {
+            yield { type: "text", text: "Detailed start " } as ModelEvent;
+            control.abort();
+          })()
+        : (async function* () {
+            await new Promise((r) => setTimeout(r, 5));
+            if (signal.aborted) return;
+            yield { type: "text", text: "never" } as ModelEvent;
+          })();
+    await ask(w, { conversationId: "c1", question: Q, compare: true }, { model, signal: control.signal });
+    expect(assistants(w)).toHaveLength(1);
+    expect(assistants(w)[0]).toMatchObject({ variant: "thorough", status: "stopped", content: "Detailed start " });
+  });
+
+  it("asking again with compare replaces every earlier reply, kept or not, with a fresh pair", async () => {
+    const w = world();
+    await ask(w, { conversationId: "c1", question: Q });
+    const userId = w.rows.find((r) => r.role === "user")!.id;
+    await ask(w, { conversationId: "c1", question: "", retryOf: userId, compare: true });
+    expect(w.rows.filter((r) => r.role === "user")).toHaveLength(1);
+    expect(assistants(w).map((r) => r.variant)).toEqual(["concise", "thorough"]);
   });
 });

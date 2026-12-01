@@ -154,3 +154,14 @@ body {
     transform: translateY(6px);
   }
 }
+
+/* A printed report is just the document: no masthead, no controls, and the citation highlights keep their colour. */
+@media print {
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body {
+    background: white;
+  }
+}

@@ -2,17 +2,21 @@ import type { Source } from "@/lib/model/compose";
 
 /** Everything the answer stream can say, one JSON object per line. */
 export type AskEvent =
-  | { type: "accepted"; userMessageId: string; assistantMessageId: string }
+  /** The question is saved. From here on, a failure leaves it in the thread, unanswered. */
+  | { type: "accepted"; userMessageId: string }
   | { type: "searching" }
-  | { type: "delta"; text: string }
-  | { type: "cite"; source: Source }
+  /** The answers have rows and are about to stream: one id normally, two when comparing. */
+  | { type: "writing"; assistantMessageIds: string[] }
+  // `lane` says which answer an event belongs to. It is left out when there is only one, and means 0.
+  | { type: "delta"; text: string; lane?: number }
+  | { type: "cite"; source: Source; lane?: number }
   | { type: "title"; title: string }
-  | { type: "done"; status: "complete" | "stopped" }
-  | { type: "error"; message: string };
+  | { type: "done"; status: "complete" | "stopped"; lane?: number }
+  | { type: "error"; message: string; lane?: number };
 
 export const encodeEvent = (e: AskEvent) => `${JSON.stringify(e)}\n`;
 
-const TYPES = new Set(["accepted", "searching", "delta", "cite", "title", "done", "error"]);
+const TYPES = new Set(["accepted", "searching", "writing", "delta", "cite", "title", "done", "error"]);
 
 /**
  * Turns arbitrary chunks of a response body back into events. Network reads do not respect line

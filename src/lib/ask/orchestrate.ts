@@ -1,5 +1,5 @@
 import { deriveTitle, expandQuery, toSearchQuery } from "@/lib/model/language";
-import { composeAnswer, type Composition, type Hit, type Source } from "@/lib/model/compose";
+import { composeAnswer, type Composition, type Hit, type Source, type Variant } from "@/lib/model/compose";
 import type { ModelEvent } from "@/lib/model/stream";
 import { markersIn } from "@/lib/thread/segments";
 import type { AskEvent } from "./protocol";
@@ -10,7 +10,8 @@ export { HOURLY_LIMIT, MAX_QUESTION };
 export const DEFAULT_TITLE = "Untitled conversation";
 const STALE_MS = 90_000;
 
-export type AskInput = { conversationId: string; question: string; retryOf?: string };
+export type AskInput = { conversationId: string; question: string; retryOf?: string; /** Write a brief and a detailed answer side by side, for the reader to choose between. */ compare?: boolean };
+export type NewAssistant = { variant: Variant | null; kept: boolean };
 export type CitationRow = { message_id: string; passage_id: string; n: number; quote: string };
 
 /** Everything the lifecycle needs from the outside world. Real database in production, plain arrays in tests. */
@@ -22,7 +23,8 @@ export type AskDb = {
   insertUserMessage(conversationId: string, content: string): Promise<{ id: string }>;
   getUserMessage(id: string, conversationId: string): Promise<{ id: string; content: string } | null>;
   deleteReplies(userMessageId: string): Promise<void>;
-  insertAssistant(conversationId: string, replyTo: string): Promise<{ id: string }>;
+  insertAssistant(conversationId: string, replyTo: string, meta: NewAssistant): Promise<{ id: string }>;
+  deleteMessage(id: string): Promise<void>;
   updateAssistant(id: string, patch: { content?: string; status?: "streaming" | "complete" | "stopped" | "failed" }): Promise<void>;
   insertCitations(rows: CitationRow[]): Promise<void>;
   setTitle(conversationId: string, title: string): Promise<void>;
@@ -79,53 +81,73 @@ export async function runAsk(input: AskInput, deps: AskDeps, emitRaw: (e: AskEve
     emit({ type: "title", title });
   }
 
-  const assistant = await db.insertAssistant(input.conversationId, userMessageId);
-  emit({ type: "accepted", userMessageId, assistantMessageId: assistant.id });
+  emit({ type: "accepted", userMessageId });
   emit({ type: "searching" });
 
-  let text = "";
-  const cites = new Map<number, Source>();
-  let status: "complete" | "stopped" | "failed" = "complete";
+  let compositions: Composition[];
+  let variants: Variant[];
   try {
     const earlier = (await db.recentQuestions(input.conversationId, 4)).filter((q) => q !== question);
     const terms = expandQuery(question, earlier);
     const [hits, documents] = await Promise.all([terms.length ? db.search(toSearchQuery(terms)) : Promise.resolve([]), db.countDocuments()]);
-    const composition = composeAnswer(question, terms, hits, "thorough", { documents });
-
-    let lastFlush = now();
-    for await (const event of model(composition, signal)) {
-      if (event.type === "text") {
-        text += event.text;
-        emit({ type: "delta", text: event.text });
-        // Save progress as we go, so a crash loses seconds of text, not the whole answer.
-        if (now() - lastFlush >= flushEveryMs) {
-          await db.updateAssistant(assistant.id, { content: text });
-          lastFlush = now();
-        }
-      } else {
-        cites.set(event.source.n, event.source);
-        emit({ type: "cite", source: event.source });
-      }
-    }
-    if (signal.aborted) status = "stopped";
+    const thorough = composeAnswer(question, terms, hits, "thorough", { documents });
+    // Two answers to "nothing found" would be the same refusal twice, so there is nothing to compare.
+    variants = input.compare && !thorough.refused ? ["concise", "thorough"] : ["thorough"];
+    compositions = variants.map((v) => (v === "thorough" ? thorough : composeAnswer(question, terms, hits, v, { documents })));
   } catch {
-    status = "failed";
+    return refuse("The library could not be searched. Your question is saved, so you can ask again.");
   }
 
-  if (status === "stopped" && !text.trim()) {
-    // Stopped before a single word: an empty answer would only be clutter. The question stays, ready to ask again.
-    await db.deleteReplies(userMessageId);
-    emit({ type: "done", status: "stopped" });
-    return;
+  // When comparing, both answers wait unkept until the reader picks one.
+  const comparing = variants.length === 2;
+  const assistants: { id: string }[] = [];
+  for (const variant of variants) assistants.push(await db.insertAssistant(input.conversationId, userMessageId, { variant: comparing ? variant : null, kept: !comparing }));
+  emit({ type: "writing", assistantMessageIds: assistants.map((a) => a.id) });
+
+  async function writeAnswer(lane: number): Promise<void> {
+    const tag = comparing ? { lane } : {};
+    const assistant = assistants[lane];
+    let text = "";
+    const cites = new Map<number, Source>();
+    let status: "complete" | "stopped" | "failed" = "complete";
+    try {
+      let lastFlush = now();
+      for await (const event of model(compositions[lane], signal)) {
+        if (event.type === "text") {
+          text += event.text;
+          emit({ type: "delta", text: event.text, ...tag });
+          // Save progress as we go, so a crash loses seconds of text, not the whole answer.
+          if (now() - lastFlush >= flushEveryMs) {
+            await db.updateAssistant(assistant.id, { content: text });
+            lastFlush = now();
+          }
+        } else {
+          cites.set(event.source.n, event.source);
+          emit({ type: "cite", source: event.source, ...tag });
+        }
+      }
+      if (signal.aborted) status = "stopped";
+    } catch {
+      status = "failed";
+    }
+
+    if (status === "stopped" && !text.trim()) {
+      // Stopped before a single word: an empty answer would only be clutter. The question stays, ready to ask again.
+      await db.deleteMessage(assistant.id);
+      emit({ type: "done", status: "stopped", ...tag });
+      return;
+    }
+
+    if (status !== "failed") {
+      const used = new Set(markersIn(text));
+      const rows = [...cites.values()].filter((s) => used.has(s.n)).map((s) => ({ message_id: assistant.id, passage_id: s.passageId, n: s.n, quote: s.quote }));
+      if (rows.length) await db.insertCitations(rows);
+    }
+    await db.updateAssistant(assistant.id, { content: text, status });
+
+    if (status === "failed") emit({ type: "error", message: "The answer could not be finished. What was written has been kept.", ...tag });
+    else emit({ type: "done", status, ...tag });
   }
 
-  if (status !== "failed") {
-    const used = new Set(markersIn(text));
-    const rows = [...cites.values()].filter((s) => used.has(s.n)).map((s) => ({ message_id: assistant.id, passage_id: s.passageId, n: s.n, quote: s.quote }));
-    if (rows.length) await db.insertCitations(rows);
-  }
-  await db.updateAssistant(assistant.id, { content: text, status });
-
-  if (status === "failed") emit({ type: "error", message: "The answer could not be finished. What was written has been kept." });
-  else emit({ type: "done", status });
+  await Promise.all(assistants.map((_, lane) => writeAnswer(lane)));
 }

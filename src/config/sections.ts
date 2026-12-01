@@ -2,4 +2,5 @@
 export const SECTIONS = [
   { href: "/desk", label: "Conversations", match: "/desk" },
   { href: "/library", label: "Library", match: "/library" },
+  { href: "/reports", label: "Reports", match: "/reports" },
 ] as const;

@@ -41,3 +41,32 @@ export async function deleteConversation(conversationId: string): Promise<Outcom
   // Deleting something already gone is not a failure: the goal state is reached either way.
   return error ? refuse(error) : done(null);
 }
+
+/**
+ * Keep one of two compared answers. The other is deleted, along with its citations. Keeping comes first:
+ * if removing the other fails, the reader still has the answer they chose and can discard the leftover.
+ */
+export async function keepAnswer(messageId: string): Promise<Outcome<null>> {
+  const parsed = id.safeParse(messageId);
+  if (!parsed.success) return fail("That answer does not exist.");
+  const db = await serverDb();
+
+  const { data: picked, error } = await db.from("messages").select("id, reply_to, role, kept, status").eq("id", parsed.data).maybeSingle();
+  if (error) return refuse(error);
+  if (!picked || picked.role !== "assistant" || !picked.reply_to) return fail("That answer is no longer here.");
+  if (picked.kept) return done(null); // already chosen: the goal state is reached
+  if (picked.status === "streaming") return fail("That answer is still being written.");
+
+  const kept = await db.from("messages").update({ kept: true }).eq("id", picked.id);
+  if (kept.error) return refuse(kept.error);
+  const removed = await db.from("messages").delete().eq("reply_to", picked.reply_to).eq("kept", false).neq("id", picked.id);
+  return removed.error ? refuse(removed.error) : done(null);
+}
+
+/** Throw away both compared answers. The question stays, ready to be asked again. */
+export async function discardComparison(questionId: string): Promise<Outcome<null>> {
+  const parsed = id.safeParse(questionId);
+  if (!parsed.success) return fail("That question does not exist.");
+  const { error } = await (await serverDb()).from("messages").delete().eq("reply_to", parsed.data).eq("kept", false);
+  return error ? refuse(error) : done(null);
+}

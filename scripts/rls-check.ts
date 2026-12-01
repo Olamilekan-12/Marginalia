@@ -89,6 +89,63 @@ async function main() {
     const keep = await a.from("messages").update({ kept: false }).eq("id", aMsg!.id).select("kept");
     check("A can still mark a reply as not kept", keep.data?.[0]?.kept === false, JSON.stringify(keep.error));
     await a.from("messages").update({ kept: true }).eq("id", aMsg!.id);
+
+    // ── compare mode: choosing and discarding belong to the person whose answers they are
+    const pair = await admin.from("messages").insert([
+      { conversation_id: aConv.id, owner_id: aId, role: "assistant", content: "Brief", status: "complete", variant: "concise", kept: false, reply_to: aMsg!.id },
+      { conversation_id: aConv.id, owner_id: aId, role: "assistant", content: "Detailed", status: "complete", variant: "thorough", kept: false, reply_to: aMsg!.id },
+    ]).select("id, variant");
+    const brief = pair.data!.find((m) => m.variant === "concise")!.id;
+    const detailed = pair.data!.find((m) => m.variant === "thorough")!.id;
+    const bKeeps = await b.from("messages").update({ kept: true }).eq("id", brief).select("id");
+    check("B cannot keep A's compared answer", (bKeeps.data ?? []).length === 0, JSON.stringify(bKeeps));
+    const bDrops = await b.from("messages").delete().eq("id", detailed).select("id");
+    const stillThere = await admin.from("messages").select("id").eq("id", detailed);
+    check("B cannot discard A's compared answer", (bDrops.data ?? []).length === 0 && (stillThere.data ?? []).length === 1, JSON.stringify(bDrops));
+    const aKeeps = await a.from("messages").update({ kept: true }).eq("id", brief).select("kept");
+    check("A can keep one of their compared answers", aKeeps.data?.[0]?.kept === true, JSON.stringify(aKeeps.error));
+    const aDrops = await a.from("messages").delete().eq("reply_to", aMsg!.id).eq("kept", false).neq("id", brief).select("id");
+    check("A can discard the one they did not choose", (aDrops.data ?? []).length === 1 && aDrops.data![0].id === detailed, JSON.stringify(aDrops));
+    const forgedVariant = await a.from("messages").update({ variant: "thorough" } as never).eq("id", brief).select("id");
+    check("A cannot relabel an answer's variant (column grant)", code(forgedVariant.error) === RLS_OR_GRANT, JSON.stringify(forgedVariant.error));
+    await admin.from("messages").delete().eq("id", brief);
+
+    // ── reports: snapshots that belong to one reader
+    const goodBody = { version: 1, summary: { questions: 0, sources: 0, documents: 0, findings: [], omitted: 0 }, sections: [], sources: [] };
+    const mkConv = await a.from("conversations").insert({ title: "report source" }).select("id").single();
+    const mkReport = await a.from("reports").insert({ conversation_id: mkConv.data!.id, title: "Mine", body: goodBody } as never).select("id, owner_id").single();
+    check("A can save a report of their own conversation", !!mkReport.data?.id && mkReport.data.owner_id === aId, JSON.stringify(mkReport.error));
+    const reportId = mkReport.data!.id;
+
+    const bReads = await b.from("reports").select("id").eq("id", reportId);
+    check("B cannot read A's report", (bReads.data ?? []).length === 0, JSON.stringify(bReads.data));
+    const bRenames = await b.from("reports").update({ title: "Hijacked" }).eq("id", reportId).select("id");
+    check("B cannot rename A's report", (bRenames.data ?? []).length === 0, JSON.stringify(bRenames));
+    const bDeletes = await b.from("reports").delete().eq("id", reportId).select("id");
+    const survives = await admin.from("reports").select("id").eq("id", reportId);
+    check("B cannot delete A's report", (bDeletes.data ?? []).length === 0 && (survives.data ?? []).length === 1, JSON.stringify(bDeletes));
+    const bPointsAtA = await b.from("reports").insert({ conversation_id: aConv.id, title: "Spy", body: goodBody } as never);
+    check("B cannot make a report pointing at A's conversation (composite key)", code(bPointsAtA.error) === "23503", JSON.stringify(bPointsAtA.error));
+    const bForgesOwner = await b.from("reports").insert({ owner_id: aId, title: "Forged", body: goodBody } as never);
+    check("B cannot save a report in A's name", code(bForgesOwner.error) === RLS_OR_GRANT, JSON.stringify(bForgesOwner.error));
+
+    const rename = await a.from("reports").update({ title: "Renamed" }).eq("id", reportId).select("title").single();
+    check("A can rename their report", rename.data?.title === "Renamed", JSON.stringify(rename.error));
+    const rewrite = await a.from("reports").update({ body: { ...goodBody, sections: [{ question: "x", answer: "forged", status: "complete" }] } } as never).eq("id", reportId).select("id");
+    check("A cannot rewrite a saved report's content (column grant)", code(rewrite.error) === RLS_OR_GRANT, JSON.stringify(rewrite.error));
+    const notObject = await a.from("reports").insert({ title: "Array", body: [] } as never);
+    check("a report body must be a JSON object", code(notObject.error) === "23514", JSON.stringify(notObject.error));
+    const noTitle = await a.from("reports").insert({ title: "", body: goodBody } as never);
+    check("a report needs a title", code(noTitle.error) === "23514", JSON.stringify(noTitle.error));
+    const hugeReport = await a.from("reports").insert({ title: "Huge", body: { ...goodBody, pad: "x".repeat(1_200_000) } } as never);
+    check("an oversized report body is refused", code(hugeReport.error) === "23514" || !!hugeReport.error, JSON.stringify(hugeReport.error)?.slice(0, 120));
+
+    await a.from("conversations").delete().eq("id", mkConv.data!.id);
+    const orphan = await a.from("reports").select("id, conversation_id, owner_id").eq("id", reportId).single();
+    check("deleting the conversation keeps the report, with the link cleared", orphan.data?.conversation_id === null && orphan.data.owner_id === aId, JSON.stringify(orphan));
+    await a.from("reports").delete().eq("id", reportId);
+    const gone = await admin.from("reports").select("id").eq("id", reportId);
+    check("A can delete their report", (gone.data ?? []).length === 0);
     const touch = await a.from("conversations").update({ last_message_at: new Date().toISOString() } as never).eq("id", aConv.id).select("id");
     check("A cannot set last_message_at (only the trigger may)", code(touch.error) === RLS_OR_GRANT, JSON.stringify(touch.error));
 

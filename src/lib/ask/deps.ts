@@ -51,10 +51,10 @@ export function askDb(db: SupabaseClient<Database>, readerId: string): AskDb {
       const { error } = await db.from("messages").delete().eq("reply_to", userMessageId);
       fail(error);
     },
-    async insertAssistant(conversationId, replyTo) {
+    async insertAssistant(conversationId, replyTo, meta) {
       const { data, error } = await machine
         .from("messages")
-        .insert({ conversation_id: conversationId, owner_id: readerId, role: "assistant", content: "", status: "streaming", reply_to: replyTo })
+        .insert({ conversation_id: conversationId, owner_id: readerId, role: "assistant", content: "", status: "streaming", reply_to: replyTo, variant: meta.variant, kept: meta.kept })
         .select("id")
         .single();
       fail(error);
@@ -62,6 +62,10 @@ export function askDb(db: SupabaseClient<Database>, readerId: string): AskDb {
     },
     async updateAssistant(id, patch) {
       const { error } = await machine.from("messages").update(patch).eq("id", id).eq("owner_id", readerId);
+      fail(error);
+    },
+    async deleteMessage(id) {
+      const { error } = await machine.from("messages").delete().eq("id", id).eq("owner_id", readerId);
       fail(error);
     },
     async insertCitations(rows) {

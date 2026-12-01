@@ -22,17 +22,23 @@ function Inline({ text }: { text: string }) {
 }
 
 /** Text with [n] markers: the clause before a marker gets the highlighter, a bare marker becomes a footnote mark. */
-function Marked({ text }: { text: string }) {
+function Marked({ text, sourceHref }: { text: string; sourceHref?: (n: number) => string }) {
   return segmentAnswer(text).map((piece, i) =>
     piece.kind === "text" ? (
       <Inline key={i} text={piece.text} />
     ) : piece.text ? (
-      <Cite key={i} n={piece.n}>
+      <Cite key={i} n={piece.n} href={sourceHref?.(piece.n)}>
         <Inline text={piece.text} />
       </Cite>
     ) : (
       <sup key={i} className="rounded-[2px] bg-marker px-1 font-mono text-[0.62em] font-medium text-marker-ink">
-        {piece.n}
+        {sourceHref ? (
+          <a href={sourceHref(piece.n)} aria-label={`Source ${piece.n}`}>
+            {piece.n}
+          </a>
+        ) : (
+          piece.n
+        )}
       </sup>
     ),
   );
@@ -42,7 +48,7 @@ function Marked({ text }: { text: string }) {
  * An answer in reading type. The reader builds data (never HTML), so rendering is plain text nodes.
  * While streaming, the last block carries the pen nib.
  */
-export function AnswerBody({ content, streaming = false }: { content: string; streaming?: boolean }) {
+export function AnswerBody({ content, streaming = false, sourceHref }: { content: string; streaming?: boolean; sourceHref?: (n: number) => string }) {
   const blocks = parseBlocks(content);
   const last = blocks.length - 1;
   const nib = (i: number) => (streaming && i === last ? "nib" : undefined);
@@ -53,7 +59,7 @@ export function AnswerBody({ content, streaming = false }: { content: string; st
         if (b.kind === "heading")
           return (
             <h4 key={i} className={`font-serif text-[1.25rem] font-semibold leading-snug ${nib(i) ?? ""}`}>
-              <Marked text={b.text} />
+              <Marked sourceHref={sourceHref} text={b.text} />
             </h4>
           );
         if (b.kind === "list") {
@@ -62,7 +68,7 @@ export function AnswerBody({ content, streaming = false }: { content: string; st
             <List key={i} className={`grid gap-2 pl-6 ${b.ordered ? "list-decimal" : "list-disc"} marker:text-ink-3`}>
               {b.items.map((item, j) => (
                 <li key={j} className={`pl-1 ${streaming && i === last && j === b.items.length - 1 ? "nib" : ""}`}>
-                  <Marked text={item} />
+                  <Marked sourceHref={sourceHref} text={item} />
                 </li>
               ))}
             </List>
@@ -71,7 +77,7 @@ export function AnswerBody({ content, streaming = false }: { content: string; st
         if (b.kind === "quote")
           return (
             <blockquote key={i} className={`border-l-2 border-rule-strong pl-4 italic text-ink-2 ${nib(i) ?? ""}`}>
-              <Marked text={b.text} />
+              <Marked sourceHref={sourceHref} text={b.text} />
             </blockquote>
           );
         if (b.kind === "code")
@@ -82,7 +88,7 @@ export function AnswerBody({ content, streaming = false }: { content: string; st
           );
         return (
           <p key={i} className={nib(i)}>
-            <Marked text={b.text} />
+            <Marked sourceHref={sourceHref} text={b.text} />
           </p>
         );
       })}

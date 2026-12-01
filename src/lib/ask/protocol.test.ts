@@ -1,10 +1,13 @@
 import { createDecoder, encodeEvent, type AskEvent } from "./protocol";
 
 const sample: AskEvent[] = [
-  { type: "accepted", userMessageId: "u", assistantMessageId: "a" },
+  { type: "accepted", userMessageId: "u" },
+  { type: "writing", assistantMessageIds: ["a", "b"] },
   { type: "searching" },
   { type: "delta", text: "Hello [1]" },
   { type: "cite", source: { n: 1, passageId: "p", title: "T", page: 2, quote: "q" } },
+  { type: "delta", text: "Lane two", lane: 1 },
+  { type: "error", message: "One lane broke", lane: 0 },
   { type: "done", status: "complete" },
 ];
 

@@ -1,0 +1,23 @@
+Remote Work and Team Coordination: A Field Study
+
+Summary
+
+This study followed forty-two software teams for eighteen months as they moved from a shared office to a mix of home and office working. It asks what happens to coordination when people no longer overhear each other, and which working agreements recover the loss. This is a fictional study created for the Marginalia demonstration.
+
+Teams that wrote down how they made decisions coped far better than teams that relied on habit. Teams that kept meetings but removed written follow-up coped worst of all.
+
+Methods
+
+Teams were surveyed every quarter and a subset was observed for two weeks at the start and the end. Coordination was measured by the share of tasks that were blocked waiting for an answer for more than two working days. The study did not randomise teams, so differences between teams may reflect who chose to work in which way.
+
+Findings on meetings
+
+Teams that cut standing meetings by a third and replaced them with short written updates saw blocked tasks fall from nineteen percent to eleven percent. The fall was largest for teams spread across more than three time zones. Teams that cut meetings without adding written updates saw blocked tasks rise to twenty-six percent.
+
+Findings on onboarding
+
+New hires who joined during the study took a median of fourteen weeks to ship their first independent change, against nine weeks for hires in the earlier office period. Teams with a named onboarding buddy closed most of that gap. The authors recommend that every new hire be paired with a buddy for the first twelve weeks.
+
+Limitations
+
+Follow-up was eighteen months, the teams were all in software, and most were in one region. The authors caution against applying these figures to other kinds of work.

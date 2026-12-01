@@ -217,6 +217,41 @@ export type Database = {
           },
         ]
       }
+      reports: {
+        Row: {
+          body: Json
+          conversation_id: string | null
+          created_at: string
+          id: string
+          owner_id: string
+          title: string
+        }
+        Insert: {
+          body: Json
+          conversation_id?: string | null
+          created_at?: string
+          id?: string
+          owner_id?: string
+          title: string
+        }
+        Update: {
+          body?: Json
+          conversation_id?: string | null
+          created_at?: string
+          id?: string
+          owner_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reports_conversation_id_owner_id_fkey"
+            columns: ["conversation_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

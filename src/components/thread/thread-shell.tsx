@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { conversationsKey } from "@/components/index/use-conversations";
-import { isBusy } from "@/lib/ask/live";
+import { keepAnswer, discardComparison } from "@/app/(desk)/desk/actions";
+import { createReport } from "@/app/(desk)/reports/actions";
+import { isBusy, writtenLength } from "@/lib/ask/live";
+import { notes } from "@/stores/notes";
 import type { Thread } from "@/lib/desk/queries";
 import { Composer } from "./composer";
 import { LiveTurn } from "./live-turn";
@@ -24,18 +27,26 @@ export function ThreadShell({ thread }: { thread: Thread }) {
   const queryClient = useQueryClient();
   const { live, ask, stop, reset } = useAsk(thread.id);
   const [draft, setDraft] = useState("");
+  const [compare, setCompare] = useState(false);
+  const [deciding, startDeciding] = useTransition();
+  const [makingReport, startReport] = useTransition();
   const tries = useRef(0);
   const follow = useRef(true);
   const end = useRef<HTMLDivElement>(null);
 
   // A saved copy only counts once it is final. A row still marked "streaming" is the server mid-write.
-  const saved = new Set(thread.messages.filter((m) => m.status !== "streaming").map((m) => m.id));
+  const finalIds = [...thread.messages, ...thread.comparisons.flatMap((c) => c.answers)].filter((m) => m.status !== "streaming").map((m) => m.id);
+  const saved = new Set(finalIds);
   const busy = isBusy(live);
-  const waitingForSaved = (live.phase === "finishing" || (live.phase === "failed" && live.assistantId !== undefined)) && !saved.has(live.assistantId ?? "");
+  const ids = live.assistantIds;
+  const allSaved = ids.length > 0 && ids.every((id) => saved.has(id));
+  const waitingForSaved = (live.phase === "finishing" || (live.phase === "failed" && ids.length > 0)) && !allSaved;
   const retrying = live.retryOf;
   const showQuestion = live.phase !== "idle" && !retrying && !(live.userMessageId && saved.has(live.userMessageId));
-  const showAnswer = live.phase !== "idle" && !(live.assistantId && saved.has(live.assistantId)) && !(live.phase === "failed" && !live.assistantId);
-  const preAcceptFailure = live.phase === "failed" && !live.assistantId;
+  const showAnswer = live.phase !== "idle" && !allSaved && !(live.phase === "failed" && ids.length === 0);
+  const preAcceptFailure = live.phase === "failed" && ids.length === 0;
+  const pending = thread.comparisons.length > 0;
+  const written = writtenLength(live);
 
   // Fetch the saved copy when the turn ends, and again shortly after if the server was still finishing its write.
   useEffect(() => {
@@ -55,8 +66,7 @@ export function ThreadShell({ thread }: { thread: Thread }) {
 
   // Once the saved answer is on screen the live turn is redundant.
   useEffect(() => {
-    if (live.phase === "finishing" && live.assistantId && saved.has(live.assistantId)) reset();
-    if (live.phase === "failed" && live.assistantId && saved.has(live.assistantId)) reset();
+    if ((live.phase === "finishing" || live.phase === "failed") && allSaved) reset();
   });
 
   useEffect(() => {
@@ -71,12 +81,12 @@ export function ThreadShell({ thread }: { thread: Thread }) {
   // Keep the newest words in view, unless the reader has scrolled up to re-read something.
   useEffect(() => {
     if (live.phase !== "idle" && follow.current) end.current?.scrollIntoView({ block: "end" });
-  }, [live.text, live.phase]);
+  }, [live.phase, written]);
 
   async function send(question: string, retryOf?: string) {
     follow.current = true;
     if (!retryOf) setDraft("");
-    const result = await ask(question, retryOf);
+    const result = await ask(question, { retryOf, compare });
     if (result === "rejected" && !retryOf) setDraft((d) => d || question);
     if (result !== "busy") {
       router.refresh();
@@ -85,12 +95,41 @@ export function ThreadShell({ thread }: { thread: Thread }) {
     }
   }
 
+  function decide(run: () => ReturnType<typeof keepAnswer>, done: string) {
+    startDeciding(async () => {
+      const result = await run();
+      if (!result.ok) return void notes.alert(result.message);
+      notes.say(done);
+      router.refresh();
+      document.getElementById("question")?.focus();
+    });
+  }
+
+  function makeReport() {
+    startReport(async () => {
+      const result = await createReport(thread.id);
+      if (!result.ok) return void notes.alert(result.message);
+      router.push(`/reports/${result.value.id}`);
+    });
+  }
+
   const status =
     live.phase === "searching" ? "Looking through your library" : live.phase === "streaming" ? "Writing the answer" : live.phase === "finishing" ? "Answer finished" : live.phase === "failed" ? "The answer could not be finished" : "";
 
   return (
     <>
-      <ThreadView thread={thread} replacing={retrying} hide={showAnswer ? live.assistantId : undefined} busy={busy || waitingForSaved} onRetry={(id) => send("", id)} />
+      <ThreadView
+        thread={thread}
+        replacing={retrying}
+        hide={new Set(showAnswer ? ids : [])}
+        answering={showAnswer}
+        busy={busy || waitingForSaved || deciding}
+        onRetry={(id) => send("", id)}
+        onKeep={(id) => decide(() => keepAnswer(id), "Answer kept")}
+        onDiscard={(id) => decide(() => discardComparison(id), "Both answers discarded")}
+        onMakeReport={makeReport}
+        makingReport={makingReport}
+      />
       {live.phase !== "idle" && showAnswer && (
         <div className="mt-9">
           <LiveTurn live={live} showQuestion={showQuestion} />
@@ -107,6 +146,9 @@ export function ThreadShell({ thread }: { thread: Thread }) {
           onSend={() => send(draft)}
           onStop={stop}
           busy={busy}
+          compare={compare}
+          onCompareChange={setCompare}
+          paused={pending ? "Keep one of the answers above, or discard both, before asking something new." : undefined}
           notice={preAcceptFailure ? live.notice : undefined}
         />
       </div>

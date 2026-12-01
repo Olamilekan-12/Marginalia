@@ -26,6 +26,8 @@ const FIXTURES = [
   { key: "trial", file: "trial-report.txt", title: "Veldrin phase III trial report" },
   { key: "sleep", file: "sleep-memory-review.txt", title: "Sleep and memory consolidation: a review" },
   { key: "heat", file: "urban-heat-brief.txt", title: "Urban heat adaptation: policy brief" },
+  { key: "remote", file: "remote-work-study.txt", title: "Remote work and team coordination: a field study" },
+  { key: "coast", file: "coastal-defences-review.txt", title: "Coastal flood defences: a cost and resilience review" },
 ] as const;
 type Key = (typeof FIXTURES)[number]["key"];
 
@@ -46,6 +48,7 @@ async function main() {
   const old = ok("old docs", await db.from("documents").select("storage_path").eq("owner_id", owner));
   if (old.length) await db.storage.from("documents").remove(old.map((d) => d.storage_path));
   ok("wipe docs", await db.from("documents").delete().eq("owner_id", owner));
+  ok("wipe reports", await db.from("reports").delete().eq("owner_id", owner));
   ok("wipe conversations", await db.from("conversations").delete().eq("owner_id", owner));
 
   // 3. documents: upload the file, split the text into passages, mark the document ready
@@ -108,6 +111,49 @@ async function main() {
           ask: "Which heat measure protects people fastest, and which lasts longest?",
           answer: "Cooling centres and early warning can both be in place within one season, so they protect vulnerable people fastest [1]. Street trees are the most durable, but a newly planted tree gives little shade for roughly a decade [2]. The brief recommends beginning with early warning and outreach, requiring cool roofs at every re-roofing, and funding trees with a dedicated maintenance budget [3].",
           cites: [{ doc: "heat", find: "within one season" }, { doc: "heat", find: "roughly a decade" }, { doc: "heat", find: "begin with early warning" }],
+        },
+      ],
+    },
+    {
+      title: "What helped remote teams most?",
+      startedHoursAgo: 20,
+      turns: [
+        {
+          ask: "What did the study find about replacing meetings with written updates?",
+          answer: "Teams that cut standing meetings by a third and added short written updates saw blocked tasks fall from nineteen percent to eleven percent [1]. Cutting meetings without adding written updates went the other way, with blocked tasks rising to twenty-six percent [2].",
+          cites: [{ doc: "remote", find: "nineteen percent to eleven percent" }, { doc: "remote", find: "rise to twenty-six percent" }],
+        },
+        {
+          ask: "And for new hires?",
+          answer: "New hires took a median of fourteen weeks to ship their first independent change, against nine weeks before the move [1]. A named onboarding buddy closed most of that gap, and the authors recommend a buddy for the first twelve weeks [2].",
+          cites: [{ doc: "remote", find: "median of fourteen weeks" }, { doc: "remote", find: "buddy for the first twelve weeks" }],
+        },
+        {
+          ask: "Can I trust these numbers for non-software teams?",
+          answer: "The authors advise against it. Teams were not randomised, all were in software, and follow-up was eighteen months, so they caution against applying the figures to other kinds of work [1].",
+          cites: [{ doc: "remote", find: "caution against applying these figures" }],
+        },
+      ],
+    },
+    {
+      title: "Sea wall or wetland?",
+      startedHoursAgo: 11,
+      turns: [
+        {
+          ask: "When is a sea wall the right choice?",
+          answer: "A wall gives the most certain protection per metre and can last sixty years or more [1], but it costs several times as much as soft measures and can speed up erosion nearby [2]. The authors would reserve walls for dense urban frontage [3].",
+          cites: [{ doc: "coast", find: "sixty years or more" }, { doc: "coast", find: "accelerate erosion" }, { doc: "coast", find: "reserving sea walls for dense urban frontage" }],
+        },
+      ],
+    },
+    {
+      title: "Comparing the heat brief and the coastal review",
+      startedHoursAgo: 3,
+      turns: [
+        {
+          ask: "Do the heat brief and the coastal review agree on how to sequence measures?",
+          answer: "Broadly, yes. The heat brief says to begin with measures that act within a season, then build the slower ones [1], while the coastal review says to use soft measures where space allows and to start planning retreat now, because it takes decades [2][3].",
+          cites: [{ doc: "heat", find: "begin with early warning" }, { doc: "coast", find: "starting retreat planning now" }, { doc: "coast", find: "planned over decades" }],
         },
       ],
     },

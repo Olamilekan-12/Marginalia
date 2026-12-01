@@ -11,7 +11,7 @@ import { ReaderMenu } from "./reader-menu";
 export function Masthead({ email }: { email: string }) {
   const pathname = usePathname();
   return (
-    <header>
+    <header className="print:hidden">
       <div className="flex items-center justify-between gap-6 py-4">
         <Link href="/desk" aria-label="Marginalia desk">
           <Logo />

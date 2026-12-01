@@ -11,7 +11,7 @@ export default async function DeskLayout({ children }: { children: React.ReactNo
   return (
     <Providers>
       <div className="mx-auto min-h-dvh max-w-6xl px-4 sm:px-8">
-        <a href="#reading" className="sr-only rounded-[3px] bg-ink px-3 py-2 text-sm text-paper focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50">
+        <a href="#reading" className="sr-only print:hidden rounded-[3px] bg-ink px-3 py-2 text-sm text-paper focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50">
           Skip to the content
         </a>
         <Masthead email={reader.email} />

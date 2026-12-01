@@ -10,6 +10,7 @@ const body = z.object({
   conversationId: z.string().uuid(),
   question: z.string().max(MAX_QUESTION * 2).default(""),
   retryOf: z.string().uuid().optional(),
+  compare: z.boolean().optional(),
 });
 
 const json = (data: unknown, status: number) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
